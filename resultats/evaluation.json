@@ -1,0 +1,180 @@
+{
+  "frya_version": "1.0.0",
+  "intentions": {
+    "total": 120,
+    "correctes": 120,
+    "exactitude": 1.0,
+    "matrice": {
+      "annulation": {
+        "annulation": 7,
+        "au_revoir": 0,
+        "confirmation": 0,
+        "etat": 0,
+        "hors_sujet": 0,
+        "mecontentement": 0,
+        "question": 0,
+        "remerciement": 0,
+        "salutation": 0,
+        "suivi": 0
+      },
+      "au_revoir": {
+        "annulation": 0,
+        "au_revoir": 7,
+        "confirmation": 0,
+        "etat": 0,
+        "hors_sujet": 0,
+        "mecontentement": 0,
+        "question": 0,
+        "remerciement": 0,
+        "salutation": 0,
+        "suivi": 0
+      },
+      "confirmation": {
+        "annulation": 0,
+        "au_revoir": 0,
+        "confirmation": 7,
+        "etat": 0,
+        "hors_sujet": 0,
+        "mecontentement": 0,
+        "question": 0,
+        "remerciement": 0,
+        "salutation": 0,
+        "suivi": 0
+      },
+      "etat": {
+        "annulation": 0,
+        "au_revoir": 0,
+        "confirmation": 0,
+        "etat": 7,
+        "hors_sujet": 0,
+        "mecontentement": 0,
+        "question": 0,
+        "remerciement": 0,
+        "salutation": 0,
+        "suivi": 0
+      },
+      "hors_sujet": {
+        "annulation": 0,
+        "au_revoir": 0,
+        "confirmation": 0,
+        "etat": 0,
+        "hors_sujet": 25,
+        "mecontentement": 0,
+        "question": 0,
+        "remerciement": 0,
+        "salutation": 0,
+        "suivi": 0
+      },
+      "mecontentement": {
+        "annulation": 0,
+        "au_revoir": 0,
+        "confirmation": 0,
+        "etat": 0,
+        "hors_sujet": 0,
+        "mecontentement": 8,
+        "question": 0,
+        "remerciement": 0,
+        "salutation": 0,
+        "suivi": 0
+      },
+      "question": {
+        "annulation": 0,
+        "au_revoir": 0,
+        "confirmation": 0,
+        "etat": 0,
+        "hors_sujet": 0,
+        "mecontentement": 0,
+        "question": 30,
+        "remerciement": 0,
+        "salutation": 0,
+        "suivi": 0
+      },
+      "remerciement": {
+        "annulation": 0,
+        "au_revoir": 0,
+        "confirmation": 0,
+        "etat": 0,
+        "hors_sujet": 0,
+        "mecontentement": 0,
+        "question": 0,
+        "remerciement": 7,
+        "salutation": 0,
+        "suivi": 0
+      },
+      "salutation": {
+        "annulation": 0,
+        "au_revoir": 0,
+        "confirmation": 0,
+        "etat": 0,
+        "hors_sujet": 0,
+        "mecontentement": 0,
+        "question": 0,
+        "remerciement": 0,
+        "salutation": 6,
+        "suivi": 0
+      },
+      "suivi": {
+        "annulation": 0,
+        "au_revoir": 0,
+        "confirmation": 0,
+        "etat": 0,
+        "hors_sujet": 0,
+        "mecontentement": 0,
+        "question": 0,
+        "remerciement": 0,
+        "salutation": 0,
+        "suivi": 16
+      }
+    },
+    "erreurs": []
+  },
+  "questions": {
+    "total": 47,
+    "reussies": 44,
+    "taux": 0.9362,
+    "echecs": [
+      {
+        "texte": "comment se déroule l'entraînement du modèle ?",
+        "attendu": "frya_entrainement",
+        "obtenu": "abstention",
+        "intention": "question",
+        "abstention": true,
+        "confiance": 0.999
+      },
+      {
+        "texte": "pourquoi ne pas entraîner un modèle géant sur colab ?",
+        "attendu": "frya_pourquoi_locale",
+        "obtenu": "abstention",
+        "intention": "question",
+        "abstention": true,
+        "confiance": 1.0
+      },
+      {
+        "texte": "où trouver la liste des options en ligne de commande ?",
+        "attendu": "frython_aide",
+        "obtenu": "abstention",
+        "intention": "question",
+        "abstention": true,
+        "confiance": 0.747
+      }
+    ]
+  },
+  "hors_domaine": {
+    "total": 40,
+    "abstentions": 40,
+    "taux": 1.0,
+    "echecs": []
+  },
+  "scenarios": {
+    "scenarios": 11,
+    "tours": 44,
+    "tours_reussis": 44,
+    "echecs": []
+  },
+  "objectifs": {
+    "intentions_min": 0.9,
+    "questions_min": 0.9,
+    "hors_domaine_min": 1.0,
+    "atteints": true
+  }
+}
