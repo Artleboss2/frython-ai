@@ -1,0 +1,171 @@
+{
+  "frya_version": "1.0.0",
+  "donnees": {
+    "fichier": "donnees/intentions.json",
+    "exemples": 779,
+    "intentions": {
+      "annulation": 44,
+      "au_revoir": 41,
+      "confirmation": 40,
+      "etat": 32,
+      "hors_sujet": 125,
+      "mecontentement": 46,
+      "question": 296,
+      "remerciement": 35,
+      "salutation": 41,
+      "suivi": 79
+    }
+  },
+  "options": {
+    "iterations": 80,
+    "taux": 0.5,
+    "l2": 0.0001,
+    "graine": 42,
+    "frequence_min": 1,
+    "radicaux": true,
+    "bigrammes": true,
+    "sans_mots_vides": false
+  },
+  "validation_interne": {
+    "proportion_test": 0.15,
+    "graine": 2026,
+    "total": 116,
+    "correctes": 97,
+    "exactitude": 0.8362,
+    "erreurs": [
+      {
+        "texte": "c'est quoi ?",
+        "attendu": "suivi",
+        "obtenu": "mecontentement",
+        "confiance": 0.42069438487582894
+      },
+      {
+        "texte": "c'est bon j'ai trouvé",
+        "attendu": "annulation",
+        "obtenu": "confirmation",
+        "confiance": 0.5175277540653042
+      },
+      {
+        "texte": "effectivement",
+        "attendu": "confirmation",
+        "obtenu": "salutation",
+        "confiance": 0.2563217273448536
+      },
+      {
+        "texte": "tu passes une bonne journée ?",
+        "attendu": "etat",
+        "obtenu": "au_revoir",
+        "confiance": 0.7401634071559429
+      },
+      {
+        "texte": "ça me va",
+        "attendu": "confirmation",
+        "obtenu": "etat",
+        "confiance": 0.8839266037799849
+      },
+      {
+        "texte": "bonjour frya, tu vas bien ?",
+        "attendu": "etat",
+        "obtenu": "salutation",
+        "confiance": 0.9823285375716865
+      },
+      {
+        "texte": "tout à fait",
+        "attendu": "confirmation",
+        "obtenu": "au_revoir",
+        "confiance": 0.6519213511238613
+      },
+      {
+        "texte": "vraiment pas bon",
+        "attendu": "mecontentement",
+        "obtenu": "annulation",
+        "confiance": 0.7068233880364169
+      },
+      {
+        "texte": "oublions",
+        "attendu": "annulation",
+        "obtenu": "salutation",
+        "confiance": 0.2563217273448536
+      },
+      {
+        "texte": "salut, comment ça va ?",
+        "attendu": "salutation",
+        "obtenu": "etat",
+        "confiance": 0.6668121094763545
+      },
+      {
+        "texte": "comment utiliser si et sinon",
+        "attendu": "question",
+        "obtenu": "suivi",
+        "confiance": 0.7130003610341581
+      },
+      {
+        "texte": "pourquoi le ciel est bleu",
+        "attendu": "hors_sujet",
+        "obtenu": "suivi",
+        "confiance": 0.6904060589148346
+      },
+      {
+        "texte": "abandonne",
+        "attendu": "annulation",
+        "obtenu": "salutation",
+        "confiance": 0.2563217273448536
+      },
+      {
+        "texte": "comment voyager pas cher",
+        "attendu": "hors_sujet",
+        "obtenu": "question",
+        "confiance": 0.6037408343891388
+      },
+      {
+        "texte": "comment tu te sens ?",
+        "attendu": "etat",
+        "obtenu": "question",
+        "confiance": 0.9302681253941345
+      },
+      {
+        "texte": "c'est noté",
+        "attendu": "confirmation",
+        "obtenu": "mecontentement",
+        "confiance": 0.5320454617543602
+      },
+      {
+        "texte": "résous cette équation",
+        "attendu": "hors_sujet",
+        "obtenu": "salutation",
+        "confiance": 0.2541095921450607
+      },
+      {
+        "texte": "on se reverra plus tard",
+        "attendu": "au_revoir",
+        "obtenu": "annulation",
+        "confiance": 0.5879329555368591
+      },
+      {
+        "texte": "stop",
+        "attendu": "annulation",
+        "obtenu": "salutation",
+        "confiance": 0.2563217273448536
+      }
+    ]
+  },
+  "entrainement_final": {
+    "exemples": 779,
+    "vocabulaire": 3006,
+    "classes": [
+      "annulation",
+      "au_revoir",
+      "confirmation",
+      "etat",
+      "hors_sujet",
+      "mecontentement",
+      "question",
+      "remerciement",
+      "salutation",
+      "suivi"
+    ],
+    "perte_initiale": 0.8142,
+    "perte_finale": 0.0019
+  },
+  "duree_secondes": 54.74
+}
