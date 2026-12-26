@@ -1,0 +1,49 @@
+{
+  "salutation": [
+    "Bonjour ! Je suis Frya, l'assistante Frython. Posez-moi une question sur Frython, les paquets de fryfri ou le projet frython-ai.",
+    "Salut ! Que puis-je faire pour vous sur Frython, fryfri ou frython-ai ?",
+    "Bonjour ! Je suis prête. De quel sujet Frython voulez-vous parler ?"
+  ],
+  "etat": [
+    "Je fonctionne bien, merci ! Je suis prête à répondre à vos questions sur Frython, fryfri et frython-ai.",
+    "Tout va bien de mon côté : ma base est chargée et mon modèle est prêt. Que voulez-vous savoir ?",
+    "Je suis en pleine forme (en RAM). Posez votre question sur Frython ou ses paquets."
+  ],
+  "remerciement": [
+    "Avec plaisir ! Si vous avez une autre question sur Frython, fryfri ou frython-ai, je suis là.",
+    "De rien ! N'hésitez pas à demander si un point n'est pas clair.",
+    "Je vous en prie. Je reste disponible pour vos questions sur Frython."
+  ],
+  "au_revoir": [
+    "À bientôt ! N'hésitez pas à revenir pour vos questions sur Frython.",
+    "Au revoir et bon code en Frython !",
+    "Bonne journée ! À la prochaine."
+  ],
+  "mecontentement": [
+    "Désolée si ma réponse n'a pas été utile. Pouvez-vous reformuler votre question ou préciser le sujet ? Je préfère m'abstenir plutôt que d'inventer.",
+    "Je comprends. Dites-moi ce qui ne va pas ou reformulez votre question sur Frython, fryfri ou frython-ai.",
+    "Pardon pour la gêne. Précisez votre demande et je regarderai dans ma base vérifiée ce que je peux vous répondre."
+  ],
+  "confirmation": [
+    "Parfait, c'est noté. Que voulez-vous faire ensuite ?",
+    "Très bien. Dites-moi si vous voulez continuer sur ce sujet."
+  ],
+  "annulation": [
+    "Très bien, j'annule. Que voulez-vous faire à la place ?",
+    "C'est annulé. Posez-moi une autre question quand vous voulez."
+  ],
+  "hors_sujet": [
+    "Ce sujet est hors de mon domaine. Je réponds uniquement sur Frython, le dépôt de paquets fryfri et le projet frython-ai, pour ne pas risquer d'inventer. Posez-moi une question sur l'un de ces sujets.",
+    "Je ne peux pas répondre à cela : ce n'est pas dans ma base vérifiée. Mes connaissances couvrent Frython, ses paquets et frython-ai.",
+    "Désolée, ce n'est pas mon domaine. Je suis spécialisée sur Frython, fryfri et frython-ai ; je préfère refuser plutôt qu'inventer une réponse."
+  ],
+  "abstention": [
+    "Je n'ai pas trouvé de réponse vérifiée à cette question dans ma base, donc je préfère ne rien inventer. Reformulez-la autour de Frython, des paquets de fryfri ou de frython-ai, ou consultez la documentation du dépôt Artleboss2/frython.",
+    "Je ne sais pas répondre de façon fiable à cela. Ma base ne contient pas d'information vérifiée sur ce point ; essayez une autre formulation ou un autre sujet autour de Frython.",
+    "Je m'abstiens : je n'ai pas de source vérifiée pour cette question. Je peux vous aider sur Frython, ses paquets (par exemple geometrie ou pytorch) ou le projet frython-ai."
+  ],
+  "abstention_suivi": [
+    "Je n'ai pas trouvé de réponse vérifiée à cette relance. Pouvez-vous préciser votre question ou le paquet dont vous parlez ?",
+    "Je ne suis pas sûre de comprendre cette relance et je préfère ne pas inventer. Reformulez votre question avec le sujet ou le paquet concerné."
+  ]
+}
