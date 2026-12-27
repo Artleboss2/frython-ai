@@ -1,4 +1,4 @@
-# Décision : petite IA locale ou grosse IA entraînée sur Google Colab ?
+# Décision : runtime local vérifié, entraînement sur Google Colab accepté
 
 Date : 26 décembre 2026. Auteur : Arthur Godart. Projet : `frython-ai`.
 
@@ -11,6 +11,11 @@ Faut-il :
 - **Option B — grosse IA sur Colab** : un plus gros modèle entraîné sur les GPU gratuits de
   Google Colab, avec des fichiers Colab soignés pour ne pas gaspiller les quotas ?
 
+La première version de ce document retenait l'option A seule. Depuis, la demande a évolué :
+Frya doit être **beaucoup plus puissante**, quitte à l'entraîner sur Google Colab, à condition
+que les fichiers Colab installent Frython pour faire fonctionner l'IA, et que les scripts
+puissent obtenir une grosse base de données.
+
 ## 2. Contraintes réelles mesurées
 
 | Contrainte | Valeur |
@@ -22,66 +27,68 @@ Faut-il :
 | Objectif de fiabilité | « sans se tromper » : pas d'invention, réponse vérifiée ou abstention |
 | Parcours utilisateur | conversation complète dans le terminal, en Frython |
 
-## 3. Comparaison des deux options
+## 3. Décision retenue : option C — les deux, séparément
 
-| Critère | Option A — petite IA locale | Option B — grosse IA sur Colab |
-|---|---|---|
-| Entraînement | ~55 s sur le Lenovo, 1 cœur suffit | minutes par session, dépend des quotas GPU gratuits (T4) |
-| Utilisation après entraînement | immédiate sur le Lenovo | le modèle vit sur Colab ; impossible ou très lent sur 8 Go sans GPU |
-| Risque d'invention (« hallucinations ») | maîtrisé : réponses issues d'une base vérifiée + abstention | élevé : un modèle génératif produit du texte plausible, pas garanti |
-| Vérifiabilité | chaque réponse cite un sujet vérifié et un score | difficile : des milliards de paramètres |
-| Empreinte disque | ~266 Ko pour le modèle, ~130 Ko de données | centaines de Mo à plusieurs Go |
-| Dépendance externe | aucune (hors ligne, tout en Frython) | compte Google, GPU Colab, quotas, réseau |
-| Respect de l'objectif « IA complète en Frython » | 100 % : tout est en Frython pur | l'entraînement utilise Python/PyTorch, pas Frython |
-| Temps de mise au point | maîtrisé et testable localement | long, coûteux en quotas, difficile à déboguer |
+**À l'exécution, Frya reste une petite IA locale à domaine fermé.** Rien ne change pour
+l'utilisateur : elle tourne sur le Lenovo, hors ligne, tout en Frython pur, et ne répond qu'à
+partir de sources vérifiées (47 sujets, 80 paquets, 115 passages de documentation officielle).
 
-## 4. Décision
+**Pour l'entraînement, Google Colab est accepté.** Le GPU ne sert qu'à entraîner plus vite des
+modèles qui restent petits et lisibles par Frython :
 
-**Option A : petite IA locale à domaine fermé, nommée Frya.**
+1. **Plus de données vérifiées** : `outils/collecter_sources.py` télécharge les dépôts
+   officiels `Artleboss2/frython` (tag `v3.5.1`) et `Artleboss2/fryfri` sans compte ni token ;
+   `outils/generer_grande_base.py` en tire `donnees/grande_base.json` (574 passages,
+   3 422 questions synthétiques, 2 557 exemples d'intentions augmentées, 17 paires FAQ) et
+   `donnees/base_documentaire.json` (115 passages vérifiés lus par Frya).
+2. **Classifieur d'intentions plus large** : 2 556 exemples au lieu de 779, 10 classes,
+   3 000 caractéristiques, entraînement PyTorch (`colab/entrainer_colab.py`) : validation
+   interne 373 / 384 (97,1 %), entraînement 100 %, perte 0,791 → 0,026, modèle 262 Ko.
+3. **Thésaurus** : word2vec skip-gram sur les 574 passages (2 529 mots, 1 469 mots avec
+   voisins), utilisé par Frya **en secours** avec une marge de score de 0,08.
+4. **Base documentaire** : si aucun sujet vérifié ne répond, Frya cherche dans les 115 passages
+   de la documentation officielle (seuil 0,32, même garde d'ancrage et de couverture).
+5. **Garde d'ancrage ajustée** : ancrages `entrain` et `colab`, expressions « options en ligne
+   de commande » et « aide en ligne de commande » (couverture complète exigée) : les 47
+   questions vérifiées passent, les 40 questions hors domaine restent refusées.
 
-Raisons principales :
+Le notebook `colab/frython_ai_colab.ipynb` exécute toute la chaîne sur Colab : installation de
+Rust, compilation de **Frython 3.5.1** (`cargo build --release` dans `natif/`, binaire copié
+dans `/usr/local/bin/frython`), clone de `frython-ai`, collecte des sources, génération de la
+grande base, entraînement, installation des modèles, puis `frython evaluer.fy`,
+`frython tests/tests_frya.fy` et une démonstration de `discuter.fy`.
 
-1. **La machine ne peut pas faire tourner un grand modèle.** Avec 8 Go de RAM, un processeur
-   de 2015 et aucun GPU, une grosse IA entraînée sur Colab ne serait pas utilisable sur le
-   Lenovo. Les fichiers Colab auraient servi à créer un modèle que l'utilisateur n'aurait pas
-   pu exécuter chez lui.
-2. **« Sans se tromper » impose une architecture vérifiée.** Aucune IA n'est parfaite ; un
-   modèle génératif ne peut pas garantir qu'il n'invente pas. Frya répond uniquement à partir
-   d'une base vérifiée (47 sujets, 80 paquets, 19 exemples) et s'abstient quand la confiance
-   est trop faible. C'est vérifiable par `frython evaluer.fy`.
-3. **Tout est écrit en Frython pur.** Les cinq briques (JSON, traitement de texte, recherche
-   TF-IDF, classification, moteur de dialogue) sont des paquets Frython dans `bibliotheque/`.
-   Aucun appel Python, aucun GPU, aucun quota à gaspiller.
-4. **L'entraînement tient dans une minute sur le Lenovo.** 779 exemples, 10 intentions, une
-   régression logistique multinomiale : ~55 s mesurées, quelques mégaoctets de RAM.
-5. **La conversation est complète** : intentions, entités, attente d'une précision, mémoire
-   du sujet et du paquet en cours, relances, politesse, refus hors domaine, variantes de
-   réponses. Les scénarios multi-tours réussissent 44 tours sur 44.
+## 4. Pourquoi ce compromis
 
-## 5. Ce qu'aurait impliqué l'option B (non retenue)
+| Critère | Option C retenue |
+|---|---|
+| Utilisation sur le Lenovo | identique à l'option A : locale, hors ligne, rapide (~0,01 à 0,1 s par réponse) |
+| Puissance des modèles | 3,3 fois plus d'exemples d'intentions, thésaurus, 115 passages de documentation en plus |
+| « Sans se tromper » | préservé : aucun fait appris, réponses issues de sources vérifiées, abstention, garde renforcée |
+| GPU | facultatif : le même script tourne en CPU (~55 s pour les intentions, ~110 s pour le thésaurus) |
+| Empreinte | ~262 Ko (modèle) + ~60 Ko (thésaurus) + ~140 Ko (base documentaire) + ~1 Mo (grande base) |
+| Vérifiabilité | `frython evaluer.fy` : 120/120 intentions, 47/47 questions, 40/40 hors domaine, 44/44 scénarios |
+| Respect de « IA en Frython » | 100 % à l'exécution ; Python/PyTorch servent seulement à fabriquer les données et les modèles |
 
-Si l'objectif avait été un vrai modèle génératif (répondre à tout, rédiger, traduire), il
-aurait fallu :
+## 5. Ce qui reste hors du choix (option B pure)
 
-- un jeu de données large et propre (non disponible ici) ;
-- un entraînement sur GPU (Colab T4 ou A100), avec sauvegardes fréquentes pour ne pas perdre
-  les quotas ;
-- un format de modèle exportable et un moteur d'inférence capable de tourner en Frython ou
-  sur le Lenovo — ce qui dépasse largement le cadre d'un PC portable sans GPU ;
-- accepter des réponses non vérifiables et des erreurs possibles, contraire à l'objectif
-  demandé.
-
-Ces fichiers Colab n'ont pas été générés, car ils n'auraient pas servi l'objectif. Si le
-besoin change (par exemple générer du texte libre), un projet séparé avec GPU dédié serait
-plus réaliste.
+Un vrai modèle génératif (répondre à tout, rédiger, traduire) n'est toujours pas retenu : il
+faudrait un jeu de données large et non vérifiable, un moteur d'inférence sur le Lenovo sans
+GPU, et accepter des réponses inventées, contraires à l'objectif « sans se tromper ». Le
+compromis retenu renforce Frya dans son domaine sans perdre cette garantie.
 
 ## 6. Conséquences et limites assumées
 
 - Frya est **experte de son domaine**, pas généraliste.
 - Une question hors sujet est refusée proprement (40/40 au test, dont 20 questions pièges
   proches du vocabulaire : « version de Windows », « installer Firefox », « paquets npm »...).
-- La garde d'ancrage (nom de produit, de paquet, ou 2e personne) et la garde de couverture
-  (seuil 0,55) limitent les réponses hors sujet ; trois questions du domaine sans ancrage
-  sont volontairement refusées (44/47 au test des questions vérifiées).
+- La garde d'ancrage (produit, paquet, exemple, entraînement/Colab, options en ligne de
+  commande, ou 2e personne) et la garde de couverture (seuil 0,55) limitent les réponses hors
+  sujet ; une question du domaine sans aucun de ces ancrages reste refusée par prudence.
+- Le thésaurus, appris sur 579 Ko, a des voisins parfois bruités : il ne sert qu'en secours,
+  avec une marge de score, et peut être désactivé (`"thesaurus": ""`).
+- La base documentaire est un secours : elle peut renvoyer un passage voisin plutôt que le
+  passage idéal.
 - Les chiffres d'évaluation sont reproductibles : `donnees/evaluation.json` est tenu à l'écart
-  de l'entraînement et `resultats/evaluation.json` contient le détail complet.
+  de l'entraînement, `outils/verifier_donnees.py` et `colab/entrainer_colab.py` le contrôlent,
+  et `resultats/evaluation.json` contient le détail complet.
