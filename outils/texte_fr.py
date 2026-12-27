@@ -6,8 +6,6 @@ normalisation, mots vides, racinisation légère et caractéristiques. Sert aux
 outils de génération et au script d'entraînement Colab pour que les données
 produites côté Python correspondent à ce que lit Frya côté Frython.
 """
-import unicodedata
-
 _ACCENTS = {
     "à": "a", "á": "a", "â": "a", "ã": "a", "ä": "a", "å": "a",
     "ç": "c",
@@ -141,8 +139,3 @@ def caracteristiques(texte, radicaux=True, bigrammes=True, sans_vides=False):
                 resultat.append(cle)
     return resultat
 
-
-def sans_accents_unicode(texte):
-    """Normalisation simple pour comparer des textes (outils)."""
-    t = unicodedata.normalize("NFKD", texte.lower()).encode("ascii", "ignore").decode()
-    return " ".join(t.split())
