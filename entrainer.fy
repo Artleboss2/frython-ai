@@ -20,7 +20,7 @@ CHEMIN_INTENTIONS = "donnees/intentions.json"
 CHEMIN_CONNAISSANCES = "donnees/connaissances.json"
 CHEMIN_MODELE = "modele/intentions.json"
 CHEMIN_RAPPORT = "modele/rapport_entrainement.json"
-VERSION_FRYA = "1.0.0"
+VERSION_FRYA = "1.1.0"
 
 OPTIONS = {
     "iterations": 80,
