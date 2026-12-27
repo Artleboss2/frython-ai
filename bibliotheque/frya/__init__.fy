@@ -41,8 +41,12 @@ MOTS_FAIBLES = [
 ANCRES_PRODUIT = ["frython", "frya", "fryfri", "fy"]
 ANCRES_EXEMPLE = ["exempl"]
 # Termes (radicaux) propres au projet frython-ai : entraînement du modèle,
-# Google Colab. Ils n'ont pas de sens hors du domaine dans ce contexte.
-ANCRES_DOMAINE = ["entrain", "colab"]
+# Google Colab. Un terme seul ne suffit pas (« entraînement sportif », « prix
+# de Google Colab ») : il doit être accompagné d'un mot du domaine.
+ANCRES_DOMAINE = [
+    {"ancre": "entrain", "compagnons": ["model", "frya", "frython", "colab"]},
+    {"ancre": "colab", "compagnons": ["entrain", "model", "frya", "frython"]}
+]
 # Expressions propres aux options et à l'aide en ligne de commande.
 ANCRES_PHRASES = [
     "options en ligne de commande", "option en ligne de commande",
@@ -189,9 +193,7 @@ class Assistant:
         soi.ancres_exemple = {}
         pour mot dans ANCRES_EXEMPLE:
             soi.ancres_exemple[mot] = Vrai
-        soi.ancres_domaine = {}
-        pour mot dans ANCRES_DOMAINE:
-            soi.ancres_domaine[mot] = Vrai
+        soi.ancres_domaine = ANCRES_DOMAINE.copier()
         soi.ancres_phrases = ANCRES_PHRASES.copier()
         soi.marqueurs_personne = {}
         pour mot dans MARQUEURS_PERSONNE:
@@ -222,6 +224,7 @@ class Assistant:
         soi.attente = Rien
         soi.attente_sujet = Rien
         soi.tour = 0
+        soi.refus_recent = Faux
 
     def _charger_thesaurus(soi):
         """Charge modele/thesaurus.json s'il existe (sinon : aucun effet)."""
@@ -521,16 +524,19 @@ class Assistant:
         produit = Faux
         exemple = Faux
         paquet = Faux
-        domaine = Faux
         pour t dans uniques.cles():
             si t dans soi.ancres_produit:
                 produit = Vrai
             si t dans soi.ancres_exemple:
                 exemple = Vrai
-            si t dans soi.ancres_domaine:
-                domaine = Vrai
             si t == "paquet":
                 paquet = Vrai
+        domaine = Faux
+        pour regle dans soi.ancres_domaine:
+            si regle["ancre"] dans uniques:
+                pour compagnon dans regle["compagnons"]:
+                    si compagnon dans uniques:
+                        domaine = Vrai
         phrase = Faux
         bourre = " " + texte + " "
         pour expression dans soi.ancres_phrases:
@@ -613,6 +619,8 @@ class Assistant:
         entite, abstention, termine.
         """
         soi.tour += 1
+        refus_avant = soi.refus_recent
+        soi.refus_recent = Faux
         si type(message) != type(""):
             message = chaine(message)
         soi.historique.ajouter({"role": "utilisateur", "message": message})
@@ -697,15 +705,12 @@ class Assistant:
         # il peut ainsi trouver un sujet de plus sans dégrader les réponses.
         seuil_faq = soi.options["seuil_faq"]
         resultats = soi.index.rechercher(t_utile, 3)
-        base_acceptee = Faux
-        si longueur(resultats) > 0:
-            si resultats[0]["score"] >= seuil_faq et (utiliser_contexte == Vrai ou soi._requete_recevable(t_utile) == Vrai):
-                base_acceptee = Vrai
+        base_acceptee = (longueur(resultats) > 0 et resultats[0]["score"] >= seuil_faq)
         si base_acceptee == Faux:
             etendus = soi._rechercher_etendu(t_utile, soi.index, 3)
             si etendus != Rien et longueur(etendus) > 0:
                 seuil_etendu = seuil_faq + soi.options["marge_expansion"]
-                si etendus[0]["score"] >= seuil_etendu and (utiliser_contexte == Vrai or soi._requete_recevable(t_utile) == Vrai):
+                si etendus[0]["score"] >= seuil_etendu:
                     resultats = etendus
         meilleur_indice = -1
         meilleur_score = 0.0
@@ -727,12 +732,21 @@ class Assistant:
                         meilleur_indice = r["indice"]
                         meilleur_score = r["score"]
         # En relance contextuelle, le contexte tient lieu d'ancrage ; sinon la
-        # requête doit être couverte ET ancrée dans le domaine.
-        if meilleur_indice >= 0 et meilleur_score >= seuil_faq et (utiliser_contexte == Vrai ou soi._requete_recevable(t_utile) == Vrai):
+        # requête doit être couverte ET ancrée dans le domaine. Après un refus,
+        # le contexte ne sert qu'au paquet en cours (action ou exemple) :
+        # « Et sa version ? » ne doit pas rouvrir un autre sujet.
+        id_sujet = ""
+        si meilleur_indice >= 0:
             id_sujet = soi.ids_sujets[meilleur_indice]
+        contexte_accepte = utiliser_contexte
+        si utiliser_contexte == Vrai et refus_avant == Vrai:
+            si id_sujet.commencer_par("frython_paquet_") == Faux et id_sujet != "frya_exemple_general":
+                contexte_accepte = Faux
+        if meilleur_indice >= 0 et meilleur_score >= seuil_faq et (contexte_accepte == Vrai ou soi._requete_recevable(t_utile) == Vrai):
             si id_sujet == "frya_hors_domaine":
                 soi.attente = Rien
                 soi.attente_sujet = Rien
+                soi.refus_recent = Vrai
                 sujet_refus = soi.sujets_par_id.obtenir("frya_hors_domaine", Rien)
                 si sujet_refus != Rien:
                     retourner soi._construire(sujet_refus["reponse"], intention, confiance, "frya_hors_domaine", Rien, Vrai, Faux)
@@ -757,6 +771,7 @@ class Assistant:
         # 5. Hors-sujet clair, suivi sans réponse, ou abstention.
         # Un refus n'efface pas le paquet ni le sujet en cours : l'utilisateur
         # peut revenir au sujet précédent (« Et comment le désinstaller ? »).
+        soi.refus_recent = Vrai
         si intention == "hors_sujet" et confiance >= soi.options["seuil_hors_sujet"]:
             soi.attente = Rien
             soi.attente_sujet = Rien
