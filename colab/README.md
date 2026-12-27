@@ -66,7 +66,8 @@ Options utiles de `entrainer_colab.py` :
 
 Mesures de référence (26 décembre 2026, CPU, 2 556 exemples, 30 itérations) :
 validation interne 373 / 384 (97,1 %), entraînement 100 %, perte 0,791 → 0,026,
-modèle 262 Ko, ~55 s pour les intentions et ~110 s pour le thésaurus.
+modèle 262 Ko ; environ 6 s pour les intentions et 12 s pour le thésaurus (variable
+selon la charge).
 
 Aucun fait n'est appris : le modèle choisit l'intention, le thésaurus étend les
 requêtes, et les réponses viennent toujours de la base vérifiée.
