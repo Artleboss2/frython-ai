@@ -235,6 +235,10 @@ hors_domaine = [
     "comment ajouter un ami sur facebook ?",
     "comment désinstaller une application android ?",
     "comment mettre à jour google chrome ?",
+    # Pièges proches des nouveaux ancrages « entraînement » et « Colab ».
+    "qu'est-ce que l'entraînement sportif ?",
+    "comment entraîner une IA à jouer aux échecs ?",
+    "combien coûte google colab ?",
 ]
 
 scenarios = [
