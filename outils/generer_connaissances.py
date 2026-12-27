@@ -134,7 +134,7 @@ sujets = [
         "id": "frya_version", "theme": "frya",
         "questions": ["Quelle est ta version ?", "Quelle version de Frya ?", "Tu es en quelle version ?", "Version de Frya"],
         "mots_cles": ["version", "frya"],
-        "reponse": "Je suis Frya 1.0.0, l'assistante du projet frython-ai. La date de dernière mise à jour de la base est indiquée dans donnees/connaissances.json (champ date_maj).",
+        "reponse": "Je suis Frya 1.1.0, l'assistante du projet frython-ai. La date de dernière mise à jour de la base est indiquée dans donnees/connaissances.json (champ date_maj).",
     },
     {
         "id": "frya_creation", "theme": "frya",
@@ -146,7 +146,7 @@ sujets = [
         "id": "frya_entrainement", "theme": "frya",
         "questions": ["Comment es-tu entraînée ?", "Comment entraîner Frya ?", "Comment réentraîner le modèle ?", "Quelle est la commande d'entraînement ?", "Où est ton modèle ?"],
         "mots_cles": ["entrainement", "entrainer", "modele", "reentrainer", "commande", "regression", "logistique"],
-        "reponse": "L'entraînement est local et rapide :\n```bash\nfrython entrainer.fy\n```\nLe script lit donnees/intentions.json, entraîne une régression logistique (paquet classification_texte) et écrit le modèle dans modele/intentions.json avec un rapport dans modele/rapport_entrainement.json. Aucun GPU n'est nécessaire. Lancez les commandes depuis la racine du dépôt frython-ai.",
+        "reponse": "L'entraînement existe en deux versions, toutes deux dans le dépôt :\n- local de base (779 exemples) :\n```bash\nfrython entrainer.fy\n```\n- complet (2 556 exemples de donnees/grande_base.json, PyTorch) :\n```bash\npython outils/collecter_sources.py\npython outils/generer_grande_base.py\npython colab/entrainer_colab.py --device auto --sortie colab_resultats\n```\nLe script colab/entrainer_colab.py entraîne la régression logistique (paquet classification_texte, format JSON) et un thésaurus word2vec. Il tourne sur le PC (CPU, environ 55 s pour les intentions) ou sur Google Colab (GPU), où le notebook colab/frython_ai_colab.ipynb installe Frython 3.5.1 et enchaîne tout. Les modèles sont écrits dans modele/intentions.json et modele/thesaurus.json. Lancez les commandes depuis la racine du dépôt frython-ai.",
     },
     {
         "id": "frya_evaluation", "theme": "frya",
@@ -182,7 +182,7 @@ sujets = [
         "id": "frya_donnees", "theme": "frya",
         "questions": ["Où sont stockées les connaissances de Frya ?", "Quels fichiers contient le projet frython-ai ?", "Comment est organisée la base de connaissances ?"],
         "mots_cles": ["fichiers", "organisee", "stockees", "base", "connaissances", "donnees", "structure"],
-        "reponse": "Tout est dans le dépôt frython-ai :\n- donnees/connaissances.json : sujets vérifiés, 80 paquets, statuts, alias et noms ambigus ;\n- donnees/intentions.json : phrases d'entraînement par intention ;\n- donnees/reponses.json : formules de politesse, refus et abstention ;\n- donnees/evaluation.json : jeux de test et scénarios ;\n- modele/intentions.json : modèle entraîné ;\n- resultats/evaluation.json : dernier rapport d'évaluation.\nLes sujets sont indexés au démarrage par TF-IDF ; le modèle est chargé depuis le JSON.",
+        "reponse": "Tout est dans le dépôt frython-ai :\n- donnees/connaissances.json : sujets vérifiés, 80 paquets, statuts, alias et noms ambigus ;\n- donnees/intentions.json : phrases d'entraînement par intention ;\n- donnees/reponses.json : formules de politesse, refus et abstention ;\n- donnees/evaluation.json : jeux de test et scénarios ;\n- donnees/grande_base.json : 574 passages et 2 557 exemples d'intentions (généré) ;\n- donnees/base_documentaire.json : 115 passages vérifiés de la documentation (généré) ;\n- modele/intentions.json : modèle entraîné ;\n- modele/thesaurus.json : voisins sémantiques ;\n- resultats/evaluation.json : dernier rapport d'évaluation.\nLes sujets sont indexés au démarrage par TF-IDF ; le modèle est chargé depuis le JSON.",
     },
     {
         "id": "frya_paquets", "theme": "frya",
@@ -200,7 +200,7 @@ sujets = [
         "id": "frya_pourquoi_locale", "theme": "frya",
         "questions": ["Pourquoi une petite IA locale et pas une grosse IA sur Colab ?", "Pourquoi ne pas utiliser Google Colab ?", "Pourquoi ne pas entraîner un grand modèle ?", "Pourquoi une IA à domaine fermé ?"],
         "mots_cles": ["pourquoi", "petite", "locale", "colab", "gpu", "grand", "modele", "domaine", "ferme", "decision"],
-        "reponse": "Ce choix est expliqué dans docs/DECISION.md. Le PC de développement (Lenovo, Intel Core i5-5300U, 8 Go de RAM, sans GPU compatible) ne peut pas entraîner un grand modèle de langue. Une grosse IA sur Colab GPU coûterait des quotas pour un résultat que je ne pourrais pas vérifier ici, avec un risque d'hallucinations. Une IA locale à domaine fermé s'entraîne en quelques secondes, tient dans la RAM, fonctionne hors ligne et garantit des réponses issues d'une base vérifiée avec abstention si la confiance est faible.",
+        "reponse": "La décision complète est dans docs/DECISION.md. À l'exécution, je reste une petite IA locale à domaine fermé : le PC de développement (Lenovo, Intel Core i5-5300U, 8 Go de RAM, sans GPU) ne peut pas faire tourner un grand modèle de langue, et je fonctionne hors ligne avec des réponses issues d'une base vérifiée et une abstention si la confiance est faible. En revanche, l'entraînement peut utiliser les GPU de Google Colab : le notebook colab/frython_ai_colab.ipynb installe Frython 3.5.1, construit la grande base vérifiée (donnees/grande_base.json) et entraîne le classifieur d'intentions (2 556 exemples) et le thésaurus avec PyTorch. Le même script tourne sur le PC avec colab/entrainer_colab.py --device cpu (environ 55 s). Un grand modèle génératif reste écarté, car il ne garantit pas des réponses vérifiées.",
     },
     {
         "id": "frya_exemple_general", "theme": "frya",
