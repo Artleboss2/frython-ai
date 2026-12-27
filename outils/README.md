@@ -12,7 +12,7 @@ elle-même n'utilise jamais Python : elle lit les fichiers JSON générés, écr
 | `texte_fr.py` | Port Python exact de `traitement_texte` (normalisation, mots vides, racinisation, caractéristiques) ; importé par les générateurs et par `colab/entrainer_colab.py`. | — |
 | `generer_connaissances.py` | Construit `donnees/connaissances.json` à partir du README vérifié de fryfri (liste des 80 paquets) et des sujets rédigés à la main. | `python outils/generer_connaissances.py CHEMIN_README_FRYFRI` |
 | `generer_intentions.py` | Construit `donnees/intentions.json` (liste de base + `extra_intentions.json`). | `python outils/generer_intentions.py` |
-| `generer_evaluation.py` | Construit `donnees/evaluation.json` (jeux tenus à l'écart, 40 questions hors domaine, 11 scénarios). Vérifie que chaque sujet attendu existe. | `python outils/generer_evaluation.py` |
+| `generer_evaluation.py` | Construit `donnees/evaluation.json` (jeux tenus à l'écart, 43 questions hors domaine, 11 scénarios). Vérifie que chaque sujet attendu existe. | `python outils/generer_evaluation.py` |
 | `verifier_donnees.py` | Contrôle la cohérence : pas de texte d'évaluation dans l'entraînement (y compris `grande_base.json`), identifiants uniques, 47 sujets, 80 paquets, 10 intentions, passages complets, formats de la base documentaire et du thésaurus. | `python outils/verifier_donnees.py` |
 
 ## Obtenir une grosse base de données
@@ -26,8 +26,8 @@ python outils/verifier_donnees.py    # contrôles
 Résultat mesuré le 26 décembre 2026 :
 
 - `donnees/grande_base.json` (~1 Mo) : **574 passages** (118 documentation, 456 corpus),
-  **579 Ko de texte**, **3 422 questions synthétiques**, **17 paires FAQ**, **2 557 exemples
-  d'intentions** en 10 classes ;
+  **580 Ko de texte**, **3 422 questions synthétiques**, **17 paires FAQ**, **2 557 exemples
+  d'intentions** en 10 classes (2 556 utilisés après dédoublonnage) ;
 - `donnees/base_documentaire.json` (~140 Ko) : **115 passages** vérifiés extraits de la
   documentation officielle (70 Ko de texte), avec titre, texte, mots-clés (tf × idf) et
   questions générées.
