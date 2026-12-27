@@ -154,6 +154,26 @@ assistant.reinitialiser()
 r = assistant.repondre("Comment ajouter des connaissances à Frya ?")
 verifier("ajout de connaissances", r["source"] == "frya_ajouter_savoir")
 
+assistant.reinitialiser()
+r = assistant.repondre("Comment se déroule l'entraînement du modèle ?")
+verifier("domaine : entraînement du modèle", r["source"] == "frya_entrainement" et r["abstention"] == Faux)
+
+assistant.reinitialiser()
+r = assistant.repondre("Pourquoi ne pas entraîner un modèle géant sur Colab ?")
+verifier("domaine : Colab", r["source"] == "frya_pourquoi_locale" et r["abstention"] == Faux)
+
+assistant.reinitialiser()
+r = assistant.repondre("Où trouver la liste des options en ligne de commande ?")
+verifier("domaine : options en ligne de commande", r["source"] == "frython_aide" et r["abstention"] == Faux)
+
+assistant.reinitialiser()
+r = assistant.repondre("Comment entraîner mon chien à la maison ?")
+verifier("hors domaine proche : entraîner un chien", r["abstention"] == Vrai)
+
+assistant.reinitialiser()
+r = assistant.repondre("Comment utiliser la ligne de commande sur Windows ?")
+verifier("hors domaine proche : ligne de commande Windows", r["abstention"] == Vrai)
+
 afficher("")
 reussis = 0
 echoues = 0
