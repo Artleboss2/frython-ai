@@ -62,10 +62,11 @@ continue sans cette source.
 2. Entités : 80 paquets fryfri avec alias ; noms ambigus gérés ; actions installer, retirer,
    créer, mettre à jour, exemple.
 3. Recherche TF-IDF sur les 47 sujets vérifiés, avec seuil, garde de couverture et d'ancrage
-   (la question doit nommer Frython, Frya, fryfri, `fy`, un paquet, un exemple, parler
-   d'entraînement ou de Colab, contenir « options en ligne de commande » / « aide en ligne de
-   commande », ou s'adresser à Frya ; en relance contextuelle, le contexte tient lieu
-   d'ancrage) et levée de deux ambiguïtés (Frya vs Frython).
+   (la question doit nommer Frython, Frya, fryfri, `fy`, un paquet, un exemple, associer
+   `entrain` ou `colab` à un mot du domaine (`model`, `frya`, `frython`, `colab`/`entrain`),
+   contenir « options en ligne de commande » / « aide en ligne de commande », ou s'adresser à
+   Frya ; en relance contextuelle, le contexte tient lieu d'ancrage) et levée de deux
+   ambiguïtés (Frya vs Frython).
 4. Secours thésaurus : si la recherche directe n'est pas sûre, une recherche pondérée par les
    voisins du thésaurus est tentée ; son résultat n'est accepté que s'il dépasse le seuil de
    `marge_expansion` (0,08) et passe la garde.
@@ -74,7 +75,9 @@ continue sans cette source.
    `doc:<id>`.
 6. Contexte : sujet courant, thème, paquet courant ; attente du nom d'un paquet ; relances
    (« Et un exemple ? », « Comment le désinstaller ? »). Un refus n'efface pas le paquet en
-   cours ; seul « au revoir » efface le contexte.
+   cours ; seul « au revoir » efface le contexte. Après un refus, une relance contextuelle
+   n'est acceptée que pour une action sur le paquet en cours ou un exemple : « Et sa version ? »
+   après une question hors sujet s'abstient.
 7. Abstention : `abstention` vaut `Vrai` dès qu'aucune source fiable ne correspond.
 
 ## Exemple de conversation
