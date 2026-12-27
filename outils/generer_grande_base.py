@@ -28,7 +28,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from texte_fr import MOTS_VIDES, mots_cles, normaliser, sans_accents_unicode, racine
+from texte_fr import MOTS_VIDES, mots_cles, normaliser, racine
 
 RACINE = Path(__file__).resolve().parent.parent
 DATE_MAJ = "2026-12-26"
@@ -334,23 +334,19 @@ def collecter_passages(frython, fryfri, connaissances):
     signatures_doc = []
     compte_sources = Counter()
 
-    def ajouter_doc(source, titre, texte, questions=None, prefixe="doc"):
+    def ajouter_doc(source, titre, texte):
         if not texte or len(texte.strip()) < 50:
             return
         if est_doublon(texte, signatures_doc, 0.5):
             return
         signatures_doc.append(signature_mots(texte))
-        nombre = sum(1 for p in base_doc if p["id"].startswith(prefixe + "-")) + 1
-        entree = {
-            "id": "%s-%03d" % (prefixe, nombre),
+        base_doc.append({
+            "id": "doc-%03d" % (len(base_doc) + 1),
             "source": source,
             "titre": titre,
             "texte": texte.strip(),
             "mots_cles": extraire_mots_cles(texte, titre),
-        }
-        if questions is not None:
-            entree["questions"] = questions
-        base_doc.append(entree)
+        })
         compte_sources[source] += 1
 
     # 1. Documentation officielle Frython : documentation.md + README.md.
