@@ -4,3 +4,9 @@
 __pycache__/
 .DS_Store
 Thumbs.db
+
+# Sources téléchargées (outils/collecter_sources.py)
+sources/
+
+# Sorties d'entraînement Colab
+colab_resultats/
