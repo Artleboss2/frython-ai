@@ -53,8 +53,8 @@ Chaque paquet est importable depuis la racine du dépôt par son nom de dossier
 | `donnees/connaissances.json` | 47 sujets (`id`, `theme`, `questions`, `mots_cles`, `reponse`), 80 paquets fryfri (description, statut, alias, exemple), `ambigus`, `ambigus_forts`, `date_maj` | `outils/generer_connaissances.py` (source : README vérifié de fryfri + sujets rédigés) |
 | `donnees/reponses.json` | variantes de politesse et de refus (`salutation`, `etat`, `remerciement`, `au_revoir`, `mecontentement`, `confirmation`, `annulation`, `hors_sujet`, `abstention`, `abstention_suivi`) | rédigé à la main |
 | `donnees/intentions.json` | 779 phrases étiquetées en 10 intentions | `outils/generer_intentions.py` + `outils/extra_intentions.json` |
-| `donnees/evaluation.json` | 120 intentions, 47 questions, 40 questions hors domaine (dont 20 proches du vocabulaire), 11 scénarios (44 tours) | `outils/generer_evaluation.py` |
-| `donnees/grande_base.json` | 574 passages (118 documentation + 456 corpus : llms, exemples, paquets officiels, 80 paquets fryfri, sujets vérifiés), 3 422 questions synthétiques, 17 paires FAQ, 2 557 exemples d'intentions augmentées | `outils/collecter_sources.py` + `outils/generer_grande_base.py` |
+| `donnees/evaluation.json` | 120 intentions, 47 questions, 43 questions hors domaine (dont 23 proches du vocabulaire), 11 scénarios (44 tours) | `outils/generer_evaluation.py` |
+| `donnees/grande_base.json` | 574 passages (118 documentation + 456 corpus : llms, exemples, paquets officiels, 80 paquets fryfri, sujets vérifiés), 580 Ko de texte, 3 422 questions synthétiques, 17 paires FAQ, 2 557 exemples d'intentions augmentées (2 556 utilisés après dédoublonnage) | `outils/collecter_sources.py` + `outils/generer_grande_base.py` |
 | `donnees/base_documentaire.json` | 115 passages vérifiés de `documentation.md` et `README.md` (titre, texte, mots-clés tf × idf, questions) | `outils/generer_grande_base.py` |
 | `modele/intentions.json` | modèle d'intentions au format `frython-ai/classifieur-texte` v1 | `colab/entrainer_colab.py` (livré) ou `entrainer.fy` (local de base) |
 | `modele/thesaurus.json` | voisins sémantiques au format `frython-ai/thesaurus` v1 | `colab/entrainer_colab.py` |
@@ -81,13 +81,14 @@ Frya demande le paquet (`demande_entite`).
   de `donnees/grande_base.json` (2 557 moins un doublon), 10 classes, 3 000 caractéristiques
   au maximum, Adam, 30 itérations, taux 0,05, L2 1e-4, lots de 256, graine 42, validation
   interne 15 % (graine 2026). Mesures CPU : validation 373 / 384 (97,1 %), entraînement
-  100 %, perte 0,791 → 0,026, modèle 262 Ko, ~55 s. Le GPU Colab exécute le même code.
+  100 %, perte 0,791 → 0,026, modèle 262 Ko, ~6 s pour les intentions. Le GPU Colab exécute
+  le même code.
 - **Entraînement local de base** : `entrainer.fy` lit `donnees/intentions.json` (779 exemples),
   SGD 80 itérations, taux 0,5, L2 1e-4, graine 42, ~55 s sur le Lenovo. Il écrase
   `modele/intentions.json` par le modèle de base et écrit `modele/rapport_entrainement.json`.
 - **Thésaurus** : word2vec skip-gram (negative sampling) entraîné sur les 574 passages
-  (57 051 mots, vocabulaire 2 529, dimension 64, fenêtre 4, 10 itérations, 5 négatifs) ;
-  1 469 mots avec 3 voisins, 4 297 liens, similarité minimale 0,55.
+  (vocabulaire 2 533, dimension 64, fenêtre 4, 10 itérations, 5 négatifs) ; 1 469 mots avec
+  3 voisins, 4 299 liens, similarité minimale 0,55 ; ~12 s sur CPU, 60 Ko.
 
 ## 5. Déroulement d'une réponse (`frya.Assistant.repondre`)
 
@@ -108,7 +109,10 @@ Frya demande le paquet (`demande_entite`).
    « ce »...) réutilise l'entité du paquet en cours (« Et un exemple ? » → exemple du paquet,
    « Comment le désinstaller ? » → `frython --retirer-paquet NOM`). **Un refus n'efface ni le
    paquet ni le sujet en cours** : après « Comment installer Word sur mon PC ? », « Comment le
-   désinstaller ? » reprend le paquet précédent. Seul `au_revoir` efface le contexte.
+   désinstaller ? » reprend le paquet précédent. Seul `au_revoir` efface le contexte. Après un
+   refus (`refus_recent`), une relance contextuelle n'est acceptée que pour une action sur le
+   paquet en cours (`frython_paquet_*`) ou un exemple : « Et sa version ? » après une question
+   météo repasse la garde et s'abstient.
 6. **Recherche FAQ** : index TF-IDF sur `questions + mots_cles + theme + id` des 47 sujets.
    - **Seuil** : score cosinus ≥ `seuil_faq` 0,30.
    - **Garde de couverture** (`_requete_recevable`) : au moins 55 % des termes utiles de la
@@ -118,7 +122,8 @@ Frya demande le paquet (`demande_entite`).
    - **Garde d'ancrage** (hors relance contextuelle) : la requête doit nommer ou contenir :
      - un produit : `frython`, `frya`, `fryfri`, `fy` ;
      - un exemple : `exemple` ;
-     - un terme du domaine : radical `entrain` (entraînement) ou `colab` (Google Colab) ;
+     - un couple du domaine : radical `entrain` + l'un de `model`, `frya`, `frython`, `colab` ;
+       ou `colab` + l'un de `entrain`, `model`, `frya`, `frython` ;
      - une expression d'aide : « option(s) en ligne de commande », « option(s) de la ligne de
        commande », « aide en ligne de commande » ;
      - un destinataire : marqueurs de 2e personne (`tu`, `t`, `te`, `ton`, `ta`, `tes`, `toi`,
@@ -126,10 +131,12 @@ Frya demande le paquet (`demande_entite`).
      Deux ancrages exigent une couverture complète (1,0) : le mot `paquet` seul, et les
      expressions « option(s) en ligne de commande » / « aide en ligne de commande ». En relance
      contextuelle (contexte actif et intention `suivi` ou tournure de relance), le contexte
-     tient lieu d'ancrage. Cette règle laisse passer les trois questions du domaine sur
-     l'entraînement, Colab et les options en ligne de commande, tout en bloquant « entraîner
-     mon chien », « ligne de commande Windows », « version de Windows », « installer Firefox »,
-     « paquets npm »...
+     tient lieu d'ancrage — sauf après un refus, où il ne sert qu'au paquet en cours (voir
+     étape 5). Cette règle laisse passer les trois questions du domaine sur l'entraînement,
+     Colab et les options en ligne de commande, tout en bloquant « entraîner mon chien »,
+     « entraînement sportif », « entraîner une IA aux échecs », « prix de Google Colab »,
+     « ligne de commande Windows », « version de Windows », « installer Firefox », « paquets
+     npm »...
    - **Recherche étendue (thésaurus, secours)** : si la recherche directe n'est pas acceptée
      (score < 0,30 ou garde fausse), Frya calcule des poids de requête `{terme: 1,0}` +
      voisins `{voisin: poids_expansion 0,5}` (jamais pour les produits, `paquet`, `exemple`,
@@ -199,13 +206,14 @@ Résultat retourné : `{reponse, intention, confiance, source, entite, abstentio
 - `entrainer.fy` : validation interne sur 15 % (graine 2026), puis modèle final sur 100 % des
   exemples de `donnees/intentions.json`. Écrit le modèle compact et le rapport.
 - `evaluer.fy` : recharge le modèle, mesure (1) l'exactitude des intentions sur 120 phrases
-  tenues à l'écart, (2) la source retrouvée sur 47 questions, (3) l'abstention sur 40 questions
+  tenues à l'écart, (2) la source retrouvée sur 47 questions, (3) l'abstention sur 43 questions
   hors domaine, (4) 44 tours de scénarios multi-tours (intentions, sources, entités,
   abstentions, extraits obligatoires/interdits). Code de sortie 1 si un objectif n'est pas
   atteint (intentions ≥ 90 %, questions ≥ 90 %, hors domaine = 100 %, scénarios = 100 %).
-- `tests/tests_frya.fy` : 48 vérifications unitaires des cinq paquets, de conversations types,
-  de la garde d'ancrage (dont entraînement, Colab, options en ligne de commande et deux
-  pièges hors domaine), des messages minuscules et de la conservation du contexte.
+- `tests/tests_frya.fy` : 58 vérifications unitaires des cinq paquets (dont
+  `rechercher_pondere`), de conversations types, de la garde d'ancrage (dont entraînement,
+  Colab, options en ligne de commande et cinq pièges hors domaine), de la documentation en
+  secours (active et désactivée), des messages minuscules et du contexte après un refus.
 
 ### Résultats du 26 décembre 2026
 
@@ -214,6 +222,6 @@ Résultat retourné : `{reponse, intention, confiance, source, entite, abstentio
 | Validation interne (Colab, 384 phrases) | 373 / 384 (97,1 %) |
 | Intentions (tenues à l'écart) | 120 / 120 (100 %) |
 | Questions vérifiées | 47 / 47 (100 %) |
-| Hors domaine (dont 20 questions pièges) | 40 / 40 (100 %) |
+| Hors domaine (dont 23 questions pièges) | 43 / 43 (100 %) |
 | Scénarios multi-tours | 44 / 44 tours |
-| Tests automatiques | 48 / 48 |
+| Tests automatiques | 58 / 58 |
