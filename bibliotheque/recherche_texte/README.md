@@ -17,8 +17,13 @@ externe, aucun accès fichier ou réseau.
 - Options : `sous_lineaire` (défaut `Vrai`, TF = `1 + ln(tf)`), `lissage` (défaut `1.0`,
   IDF = `ln((1 + N) / (lissage + df)) + 1`), `normaliser` (défaut `Vrai`).
 - Méthodes : `entrainer(documents)`, `vecteur(texte)`, `similarite(texte_a, texte_b)`,
-  `rechercher(requete, nombre=5)`, `taille()`, `vocabulaire()`, `document(indice)`.
+  `rechercher(requete, nombre=5)`, `rechercher_pondere(ponderations, nombre=5)`, `taille()`,
+  `vocabulaire()`, `document(indice)`.
 - `rechercher` retourne une liste triée de `{"indice", "score", "document"}`, score entre 0 et 1.
+- `rechercher_pondere` prend des poids de requête explicites `{terme: poids}` (par exemple
+  `{"installer": 1.0, "ajouter": 0.5}` pour étendre une requête avec un thésaurus) : chaque
+  terme est multiplié par son IDF, le vecteur est normalisé, puis comparé par cosinus à
+  l'index. Les termes inconnus de l'index sont ignorés ; un vecteur vide retourne `[]`.
 - Tokenisation par `traitement_texte.mots_cles` (minuscules, sans accents, racines, mots
   vides retirés).
 
