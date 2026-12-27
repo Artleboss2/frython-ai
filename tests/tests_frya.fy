@@ -56,6 +56,9 @@ verifier("TF-IDF taille", index.taille() == 3)
 bm25 = recherche_texte.BM25(documents)
 trouves_bm25 = bm25.rechercher("geometrie aire", 1)
 verifier("BM25 retrouve le bon document", longueur(trouves_bm25) > 0 et trouves_bm25[0]["indice"] == 2)
+pondere = index.rechercher_pondere({"geometri": 1.0, "air": 0.5}, 1)
+verifier("TF-IDF pondéré retrouve le bon document", longueur(pondere) > 0 et pondere[0]["indice"] == 2)
+verifier("TF-IDF pondéré vide", longueur(index.rechercher_pondere({}, 2)) == 0)
 
 afficher("=== 4. classification_texte ===")
 textes = ["bonjour", "salut", "bonsoir", "merci", "merci beaucoup", "au revoir", "à bientôt"]
@@ -147,6 +150,15 @@ r = assistant.repondre("Comment le désinstaller ?")
 verifier("contexte conservé après refus", r["source"] == "frython_paquet_retirer" et r["entite"] == "pytorch")
 
 assistant.reinitialiser()
+r = assistant.repondre("Parle-moi du paquet pytorch")
+r = assistant.repondre("Quel temps fait-il à Paris ?")
+verifier("hors domaine en contexte : météo", r["abstention"] == Vrai)
+r = assistant.repondre("Et sa version ?")
+verifier("relance hors sujet après refus : abstention", r["abstention"] == Vrai)
+r = assistant.repondre("Comment le désinstaller ?")
+verifier("paquet toujours utilisable après refus", r["source"] == "frython_paquet_retirer" et r["entite"] == "pytorch")
+
+assistant.reinitialiser()
 r = assistant.repondre("Au revoir")
 verifier("au revoir : termine", r["intention"] == "au_revoir" et r["termine"] == Vrai)
 
@@ -173,6 +185,27 @@ verifier("hors domaine proche : entraîner un chien", r["abstention"] == Vrai)
 assistant.reinitialiser()
 r = assistant.repondre("Comment utiliser la ligne de commande sur Windows ?")
 verifier("hors domaine proche : ligne de commande Windows", r["abstention"] == Vrai)
+
+assistant.reinitialiser()
+r = assistant.repondre("Qu'est-ce que l'entraînement sportif ?")
+verifier("hors domaine proche : entraînement sportif", r["abstention"] == Vrai)
+
+assistant.reinitialiser()
+r = assistant.repondre("Comment entraîner une IA à jouer aux échecs ?")
+verifier("hors domaine proche : entraîner une IA", r["abstention"] == Vrai)
+
+assistant.reinitialiser()
+r = assistant.repondre("Combien coûte Google Colab ?")
+verifier("hors domaine proche : prix de Google Colab", r["abstention"] == Vrai)
+
+assistant.reinitialiser()
+r = assistant.repondre("Quels modules natifs Frython propose-t-il ?")
+verifier("documentation : secours doc", r["abstention"] == Faux et r["source"].commencer_par("doc:") == Vrai)
+
+sans_secours = frya.Assistant(connaissances, modele, reponses, {"base_documentaire": "", "thesaurus": ""})
+sans_secours.reinitialiser()
+r = sans_secours.repondre("Quels modules natifs Frython propose-t-il ?")
+verifier("documentation désactivée : abstention", r["abstention"] == Vrai)
 
 afficher("")
 reussis = 0
