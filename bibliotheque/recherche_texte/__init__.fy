@@ -167,6 +167,44 @@ class IndexTFIDF:
             retourner resultats[:nombre]
         retourner resultats
 
+    def rechercher_pondere(soi, ponderes, nombre=5):
+        """Recherche avec des poids de requête explicites {terme: poids}.
+
+        Chaque terme est multiplié par son IDF puis le vecteur est normalisé.
+        Sert à étendre une requête (thésaurus) sans modifier l'index.
+        """
+        vecteur = {}
+        pour t dans ponderes.cles():
+            si t dans soi.idf:
+                poids = ponderes[t] * soi.idf[t]
+                si poids > 0.0:
+                    vecteur[t] = poids
+        si longueur(vecteur) == 0:
+            retourner []
+        norme = 0.0
+        pour t dans vecteur.cles():
+            norme += vecteur[t] * vecteur[t]
+        norme = norme ** 0.5
+        si norme > 0.0:
+            pour t dans vecteur.cles():
+                vecteur[t] = vecteur[t] / norme
+        resultats = []
+        i = 0
+        tantque i < soi.nb_documents:
+            score = similarite_cosinus(vecteur, soi.vecteurs[i])
+            si score > 0.0:
+                _inserer_resultat(resultats, {
+                    "indice": i,
+                    "score": score,
+                    "document": soi.documents[i]
+                })
+            i += 1
+        si nombre < 0:
+            nombre = 0
+        si longueur(resultats) > nombre:
+            retourner resultats[:nombre]
+        retourner resultats
+
     def taille(soi):
         """Nombre de documents indexés."""
         retourner soi.nb_documents
