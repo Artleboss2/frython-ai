@@ -14,9 +14,10 @@ Utilisation :
     afficher(resultat["reponse"])
 """
 
-importer traitement_texte, recherche_texte, classification_texte
+importer fichiers
+importer traitement_texte, recherche_texte, classification_texte, donnees_json
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 
 # Action sur un paquet -> identifiant du sujet vérifié qui porte la réponse.
 ACTIONS_SUJETS = {
@@ -39,6 +40,15 @@ MOTS_FAIBLES = [
 # Termes qui ancrent une requête dans le domaine (produit, paquet, exemple).
 ANCRES_PRODUIT = ["frython", "frya", "fryfri", "fy"]
 ANCRES_EXEMPLE = ["exempl"]
+# Termes (radicaux) propres au projet frython-ai : entraînement du modèle,
+# Google Colab. Ils n'ont pas de sens hors du domaine dans ce contexte.
+ANCRES_DOMAINE = ["entrain", "colab"]
+# Expressions propres aux options et à l'aide en ligne de commande.
+ANCRES_PHRASES = [
+    "options en ligne de commande", "option en ligne de commande",
+    "options de la ligne de commande", "option de la ligne de commande",
+    "aide en ligne de commande"
+]
 # Marqueurs de la 2e personne : le message s'adresse à Frya.
 MARQUEURS_PERSONNE = ["tu", "t", "te", "ton", "ta", "tes", "toi", "vous", "votre", "vos"]
 
@@ -49,7 +59,17 @@ def _options_par_defaut():
         "seuil_faq": 0.30,
         "seuil_hors_sujet": 0.55,
         "couverture_min": 0.55,
-        "variantes": Vrai
+        "variantes": Vrai,
+        # Thésaurus facultatif : voisins sémantiques pour étendre la requête.
+        "thesaurus": "modele/thesaurus.json",
+        "poids_expansion": 0.5,
+        # Une réponse trouvée seulement grâce au thésaurus doit dépasser le
+        # seuil normal de cette marge, pour rester fiable.
+        "marge_expansion": 0.08,
+        # Base documentaire facultative : documentation officielle vérifiée.
+        "base_documentaire": "donnees/base_documentaire.json",
+        "seuil_doc": 0.32,
+        "couverture_doc_min": 0.55
     }
 
 
@@ -169,9 +189,29 @@ class Assistant:
         soi.ancres_exemple = {}
         pour mot dans ANCRES_EXEMPLE:
             soi.ancres_exemple[mot] = Vrai
+        soi.ancres_domaine = {}
+        pour mot dans ANCRES_DOMAINE:
+            soi.ancres_domaine[mot] = Vrai
+        soi.ancres_phrases = ANCRES_PHRASES.copier()
         soi.marqueurs_personne = {}
         pour mot dans MARQUEURS_PERSONNE:
             soi.marqueurs_personne[mot] = Vrai
+        # Mots qu'on n'étend jamais avec le thésaurus.
+        soi.sans_expansion = {}
+        pour mot dans ANCRES_PRODUIT:
+            soi.sans_expansion[mot] = Vrai
+        pour mot dans ["paquet", "paquets", "exemple", "exemples"]:
+            soi.sans_expansion[mot] = Vrai
+        pour mot dans INTERROGATIFS:
+            soi.sans_expansion[mot] = Vrai
+        pour mot dans MOTS_FAIBLES:
+            soi.sans_expansion[mot] = Vrai
+        soi.thesaurus = {}
+        soi._charger_thesaurus()
+        soi.base_doc_chargee = Faux
+        soi.base_doc_indisponible = Faux
+        soi.passages_doc = []
+        soi.index_doc = Rien
         soi.reinitialiser()
 
     def reinitialiser(soi):
@@ -182,6 +222,53 @@ class Assistant:
         soi.attente = Rien
         soi.attente_sujet = Rien
         soi.tour = 0
+
+    def _charger_thesaurus(soi):
+        """Charge modele/thesaurus.json s'il existe (sinon : aucun effet)."""
+        chemin = soi.options["thesaurus"]
+        si type(chemin) != type("") ou chemin == "":
+            retourner
+        si fichiers.existe(chemin) == Faux:
+            retourner
+        essayer:
+            donnees = donnees_json.analyser(fichiers.lire_texte(chemin))
+        sauf Erreur comme e:
+            retourner
+        si type(donnees) != type({}):
+            retourner
+        si donnees.obtenir("format", "") != "frython-ai/thesaurus":
+            retourner
+        mots = donnees.obtenir("mots", {})
+        si type(mots) == type({}):
+            soi.thesaurus = mots
+
+    def _ponderations(soi, texte):
+        """Poids de requête : termes d'origine à 1,0 + voisins du thésaurus."""
+        ponderes = {}
+        pour t dans traitement_texte.mots_cles(texte):
+            si (t dans ponderes) == Faux:
+                ponderes[t] = 1.0
+        ajoutes = 0
+        si longueur(soi.thesaurus) > 0:
+            pour mot dans traitement_texte.sans_mots_vides(traitement_texte.mots(texte)):
+                si mot dans soi.sans_expansion:
+                    continuer
+                voisins = soi.thesaurus.obtenir(mot, [])
+                pour voisin dans voisins:
+                    r = traitement_texte.racine(voisin)
+                    si longueur(r) >= 2 et (r dans ponderes) == Faux:
+                        ponderes[r] = soi.options["poids_expansion"]
+                        ajoutes += 1
+        si ajoutes == 0:
+            retourner Rien
+        retourner ponderes
+
+    def _rechercher_etendu(soi, texte, index, nombre):
+        """Recherche TF-IDF étendue par le thésaurus (Rien si aucune expansion)."""
+        ponderes = soi._ponderations(texte)
+        si ponderes == Rien:
+            retourner Rien
+        retourner index.rechercher_pondere(ponderes, nombre)
 
     def _variante(soi, cle):
         liste = soi.reponses.obtenir(cle, Rien)
@@ -386,15 +473,26 @@ class Assistant:
     def _contexte_actif(soi):
         retourner soi.entite_courante != Rien ou soi.sujet_courant != Rien
 
-    def _requete_recevable(soi, texte):
+    def _requete_recevable(soi, texte, index=Rien, couverture_min=Rien):
         """Vrai si la requête est assez couverte ET ancrée dans le domaine.
 
         - couverture : part des termes utiles présents dans l'index (hors mots
           interrogatifs et verbes de demande) ;
         - ancrage : la requête nomme Frython, Frya, fryfri, « fy », un paquet,
-          un exemple, ou s'adresse à Frya (tu, ton, ta...). Une question qui
-          nomme un paquet exige une couverture complète (1,0).
+          un exemple, parle d'entraînement ou de Colab, ou s'adresse à Frya
+          (tu, ton, ta...). Deux ancrages exigent une couverture complète
+          (1,0) : le mot « paquet » seul, et les expressions « options en
+          ligne de commande » et « aide en ligne de commande ».
+
+        index et couverture_min permettent d'appliquer la même garde à un
+        autre index (base documentaire).
         """
+        index_cible = soi.index
+        si index != Rien:
+            index_cible = index
+        couv_min = soi.options["couverture_min"]
+        si couverture_min != Rien:
+            couv_min = couverture_min
         termes = traitement_texte.mots_cles(texte)
         uniques = {}
         total = 0
@@ -405,14 +503,14 @@ class Assistant:
                 uniques[t] = Vrai
                 si (t dans soi.mots_faibles) == Faux:
                     total += 1
-                    si t dans soi.index.idf:
+                    si t dans index_cible.idf:
                         presents += 1
                         si (t dans soi.interrogatifs) == Faux:
                             non_interrogatifs += 1
         si total == 0:
             retourner Faux
         couverture = presents / (total * 1.0)
-        si couverture < soi.options["couverture_min"]:
+        si couverture < couv_min:
             retourner Faux
         si non_interrogatifs == 0 et total > 1:
             retourner Faux
@@ -423,18 +521,90 @@ class Assistant:
         produit = Faux
         exemple = Faux
         paquet = Faux
+        domaine = Faux
         pour t dans uniques.cles():
             si t dans soi.ancres_produit:
                 produit = Vrai
             si t dans soi.ancres_exemple:
                 exemple = Vrai
+            si t dans soi.ancres_domaine:
+                domaine = Vrai
             si t == "paquet":
                 paquet = Vrai
-        si personne == Vrai ou produit == Vrai ou exemple == Vrai:
+        phrase = Faux
+        bourre = " " + texte + " "
+        pour expression dans soi.ancres_phrases:
+            si bourre.trouver(" " + expression + " ") >= 0:
+                phrase = Vrai
+        si personne == Vrai ou produit == Vrai ou exemple == Vrai ou domaine == Vrai:
             retourner Vrai
-        si paquet == Vrai:
+        si paquet == Vrai ou phrase == Vrai:
             retourner couverture >= 0.999
         retourner Faux
+
+    def _charger_documentation(soi):
+        """Charge la base documentaire vérifiée au premier besoin."""
+        si soi.base_doc_chargee == Vrai ou soi.base_doc_indisponible == Vrai:
+            retourner
+        soi.base_doc_chargee = Vrai
+        chemin = soi.options["base_documentaire"]
+        si type(chemin) != type("") ou chemin == "":
+            soi.base_doc_indisponible = Vrai
+            retourner
+        si fichiers.existe(chemin) == Faux:
+            soi.base_doc_indisponible = Vrai
+            retourner
+        essayer:
+            donnees = donnees_json.analyser(fichiers.lire_texte(chemin))
+        sauf Erreur comme e:
+            soi.base_doc_indisponible = Vrai
+            retourner
+        si type(donnees) != type({}):
+            soi.base_doc_indisponible = Vrai
+            retourner
+        passages = donnees.obtenir("passages", [])
+        si type(passages) != type([]) ou longueur(passages) == 0:
+            soi.base_doc_indisponible = Vrai
+            retourner
+        # Index sur le titre, les questions générées et les mots-clés : plus
+        # précis que le texte complet pour retrouver le bon passage.
+        documents = []
+        pour passage dans passages:
+            morceaux = []
+            morceaux.ajouter(passage.obtenir("titre", ""))
+            pour q dans passage.obtenir("questions", []):
+                morceaux.ajouter(q)
+            pour mc dans passage.obtenir("mots_cles", []):
+                morceaux.ajouter(mc)
+            documents.ajouter(" ".joindre(morceaux))
+        soi.passages_doc = passages
+        soi.index_doc = recherche_texte.IndexTFIDF(documents)
+
+    def _repondre_documentation(soi, texte, intention, confiance):
+        """Répond avec un passage vérifié de la documentation officielle."""
+        soi._charger_documentation()
+        si soi.base_doc_indisponible == Vrai ou soi.index_doc == Rien:
+            retourner Rien
+        si soi._requete_recevable(texte, soi.index_doc, soi.options["couverture_doc_min"]) == Faux:
+            retourner Rien
+        seuil_doc = soi.options["seuil_doc"]
+        resultats = soi.index_doc.rechercher(texte, 1)
+        accepte = (longueur(resultats) > 0 et resultats[0]["score"] >= seuil_doc)
+        si accepte == Faux:
+            resultats = soi._rechercher_etendu(texte, soi.index_doc, 1)
+            seuil_etendu = seuil_doc + soi.options["marge_expansion"]
+            si resultats == Rien ou longueur(resultats) == 0 ou resultats[0]["score"] < seuil_etendu:
+                retourner Rien
+        meilleur = resultats[0]
+        passage = soi.passages_doc[meilleur["indice"]]
+        contenu = passage.obtenir("texte", "")
+        si contenu == "":
+            retourner Rien
+        titre = passage.obtenir("titre", "Documentation Frython")
+        source_doc = passage.obtenir("source", "frython/documentation.md")
+        reponse = "D'après la documentation Frython (" + source_doc + " — « " + titre + " ») :\n" + contenu
+        identifiant = passage.obtenir("id", "doc")
+        retourner soi._construire(reponse, intention, meilleur["score"], "doc:" + identifiant, Rien, Faux, Faux)
 
     def repondre(soi, message):
         """Répond à un message et met à jour la mémoire de conversation.
@@ -522,9 +692,21 @@ class Assistant:
             si intention == "suivi" ou soi._appel_contexte(t_utile) == Vrai:
                 utiliser_contexte = Vrai
 
-        # 4. Recherche du sujet vérifié le plus proche.
+        # 4. Recherche du sujet vérifié le plus proche. Le thésaurus n'est
+        # essayé qu'en secours, si la recherche directe ne donne rien de sûr :
+        # il peut ainsi trouver un sujet de plus sans dégrader les réponses.
         seuil_faq = soi.options["seuil_faq"]
         resultats = soi.index.rechercher(t_utile, 3)
+        base_acceptee = Faux
+        si longueur(resultats) > 0:
+            si resultats[0]["score"] >= seuil_faq et (utiliser_contexte == Vrai ou soi._requete_recevable(t_utile) == Vrai):
+                base_acceptee = Vrai
+        si base_acceptee == Faux:
+            etendus = soi._rechercher_etendu(t_utile, soi.index, 3)
+            si etendus != Rien et longueur(etendus) > 0:
+                seuil_etendu = seuil_faq + soi.options["marge_expansion"]
+                si etendus[0]["score"] >= seuil_etendu and (utiliser_contexte == Vrai or soi._requete_recevable(t_utile) == Vrai):
+                    resultats = etendus
         meilleur_indice = -1
         meilleur_score = 0.0
         si longueur(resultats) > 0:
@@ -551,8 +733,6 @@ class Assistant:
             si id_sujet == "frya_hors_domaine":
                 soi.attente = Rien
                 soi.attente_sujet = Rien
-                soi.sujet_courant = Rien
-                soi.entite_courante = Rien
                 sujet_refus = soi.sujets_par_id.obtenir("frya_hors_domaine", Rien)
                 si sujet_refus != Rien:
                     retourner soi._construire(sujet_refus["reponse"], intention, confiance, "frya_hors_domaine", Rien, Vrai, Faux)
@@ -568,10 +748,16 @@ class Assistant:
             si resultat != Rien:
                 retourner resultat
 
+        # 4 bis. Base documentaire vérifiée (hors relance contextuelle).
+        si utiliser_contexte == Faux:
+            resultat_doc = soi._repondre_documentation(t_utile, intention, confiance)
+            si resultat_doc != Rien:
+                retourner resultat_doc
+
         # 5. Hors-sujet clair, suivi sans réponse, ou abstention.
+        # Un refus n'efface pas le paquet ni le sujet en cours : l'utilisateur
+        # peut revenir au sujet précédent (« Et comment le désinstaller ? »).
         si intention == "hors_sujet" et confiance >= soi.options["seuil_hors_sujet"]:
-            soi.sujet_courant = Rien
-            soi.entite_courante = Rien
             soi.attente = Rien
             soi.attente_sujet = Rien
             retourner soi._construire(soi._variante("hors_sujet"), intention, confiance, "intention:hors_sujet", Rien, Vrai, Faux)
