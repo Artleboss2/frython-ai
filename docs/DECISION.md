@@ -44,13 +44,15 @@ modèles qui restent petits et lisibles par Frython :
 2. **Classifieur d'intentions plus large** : 2 556 exemples au lieu de 779, 10 classes,
    3 000 caractéristiques, entraînement PyTorch (`colab/entrainer_colab.py`) : validation
    interne 373 / 384 (97,1 %), entraînement 100 %, perte 0,791 → 0,026, modèle 262 Ko.
-3. **Thésaurus** : word2vec skip-gram sur les 574 passages (2 529 mots, 1 469 mots avec
+3. **Thésaurus** : word2vec skip-gram sur les 574 passages (2 533 mots, 1 469 mots avec
    voisins), utilisé par Frya **en secours** avec une marge de score de 0,08.
 4. **Base documentaire** : si aucun sujet vérifié ne répond, Frya cherche dans les 115 passages
    de la documentation officielle (seuil 0,32, même garde d'ancrage et de couverture).
-5. **Garde d'ancrage ajustée** : ancrages `entrain` et `colab`, expressions « options en ligne
-   de commande » et « aide en ligne de commande » (couverture complète exigée) : les 47
-   questions vérifiées passent, les 40 questions hors domaine restent refusées.
+5. **Garde d'ancrage ajustée** : couple `entrain` + mot du domaine (`model`, `frya`,
+   `frython`, `colab`) ou `colab` + `entrain`/`model`/`frya`/`frython`, expressions « options
+   en ligne de commande » et « aide en ligne de commande » (couverture complète exigée) : les 47
+   questions vérifiées passent, les 43 questions hors domaine restent refusées (dont
+   « entraînement sportif », « entraîner une IA aux échecs », « prix de Google Colab »).
 
 Le notebook `colab/frython_ai_colab.ipynb` exécute toute la chaîne sur Colab : installation de
 Rust, compilation de **Frython 3.5.1** (`cargo build --release` dans `natif/`, binaire copié
@@ -65,9 +67,9 @@ grande base, entraînement, installation des modèles, puis `frython evaluer.fy`
 | Utilisation sur le Lenovo | identique à l'option A : locale, hors ligne, rapide (~0,01 à 0,1 s par réponse) |
 | Puissance des modèles | 3,3 fois plus d'exemples d'intentions, thésaurus, 115 passages de documentation en plus |
 | « Sans se tromper » | préservé : aucun fait appris, réponses issues de sources vérifiées, abstention, garde renforcée |
-| GPU | facultatif : le même script tourne en CPU (~55 s pour les intentions, ~110 s pour le thésaurus) |
+| GPU | facultatif : le même script tourne en CPU (mesuré ~6 s pour les intentions et ~12 s pour le thésaurus) |
 | Empreinte | ~262 Ko (modèle) + ~60 Ko (thésaurus) + ~140 Ko (base documentaire) + ~1 Mo (grande base) |
-| Vérifiabilité | `frython evaluer.fy` : 120/120 intentions, 47/47 questions, 40/40 hors domaine, 44/44 scénarios |
+| Vérifiabilité | `frython evaluer.fy` : 120/120 intentions, 47/47 questions, 43/43 hors domaine, 44/44 scénarios ; 58/58 tests |
 | Respect de « IA en Frython » | 100 % à l'exécution ; Python/PyTorch servent seulement à fabriquer les données et les modèles |
 
 ## 5. Ce qui reste hors du choix (option B pure)
@@ -80,12 +82,14 @@ compromis retenu renforce Frya dans son domaine sans perdre cette garantie.
 ## 6. Conséquences et limites assumées
 
 - Frya est **experte de son domaine**, pas généraliste.
-- Une question hors sujet est refusée proprement (40/40 au test, dont 20 questions pièges
-  proches du vocabulaire : « version de Windows », « installer Firefox », « paquets npm »...).
-- La garde d'ancrage (produit, paquet, exemple, entraînement/Colab, options en ligne de
-  commande, ou 2e personne) et la garde de couverture (seuil 0,55) limitent les réponses hors
-  sujet ; une question du domaine sans aucun de ces ancrages reste refusée par prudence.
-- Le thésaurus, appris sur 579 Ko, a des voisins parfois bruités : il ne sert qu'en secours,
+- Une question hors sujet est refusée proprement (43/43 au test, dont 23 questions pièges
+  proches du vocabulaire : « version de Windows », « installer Firefox », « paquets npm »,
+  « entraînement sportif », « prix de Google Colab »...).
+- La garde d'ancrage (produit, paquet, exemple, entraînement/Colab accompagné d'un mot du
+  domaine, options en ligne de commande, ou 2e personne) et la garde de couverture (seuil 0,55)
+  limitent les réponses hors sujet ; un mot du domaine seul ou une question sans aucun de ces
+  ancrages reste refusé par prudence.
+- Le thésaurus, appris sur 580 Ko, a des voisins parfois bruités : il ne sert qu'en secours,
   avec une marge de score, et peut être désactivé (`"thesaurus": ""`).
 - La base documentaire est un secours : elle peut renvoyer un passage voisin plutôt que le
   passage idéal.
