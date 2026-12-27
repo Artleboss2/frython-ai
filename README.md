@@ -28,15 +28,16 @@ classifieur d'intentions et le thésaurus avec PyTorch, puis lance `frython eval
 |---|---|
 | Intentions (120 phrases tenues à l'écart) | **120 / 120 — 100 %** |
 | Questions vérifiées (47 formulations tenues à l'écart) | **47 / 47 — 100 %** |
-| Hors domaine (40 questions, abstention attendue) | **40 / 40 — 100 %** (dont 20 questions pièges proches du vocabulaire : « version de Windows », « installer Firefox », « paquets npm »...) |
+| Hors domaine (43 questions, abstention attendue) | **43 / 43 — 100 %** (dont 23 questions pièges proches du vocabulaire : « version de Windows », « installer Firefox », « paquets npm », « entraînement sportif », « prix de Google Colab »...) |
 | Scénarios multi-tours (11 scénarios, 44 tours) | **44 / 44 — 100 %** |
+| Tests automatiques (`frython tests/tests_frya.fy`) | **58 / 58 — 100 %** |
 | Validation interne pendant l'entraînement Colab (384 phrases, 15 %) | 373 / 384 — 97,1 % |
-| Entraînement complet (2 556 exemples, 10 intentions, PyTorch, CPU) | ~55 s pour les intentions, ~110 s pour le thésaurus |
+| Entraînement complet (2 556 exemples, 10 intentions, PyTorch, CPU) | quelques dizaines de secondes selon la charge (mesuré ~6 s pour les intentions, ~12 s pour le thésaurus) |
 | Modèle d'intentions livré | ~262 Ko (JSON compact, 3 000 caractéristiques) |
-| Thésaurus livré | ~60 Ko (2 529 mots, 1 469 mots avec voisins, 4 297 liens) |
-| Grande base d'entraînement | 574 passages (118 documentation + 456 corpus), 579 Ko de texte, 3 422 questions synthétiques, 2 557 exemples d'intentions |
+| Thésaurus livré | ~60 Ko (2 533 mots, 1 469 mots avec voisins, 4 299 liens) |
+| Grande base d'entraînement | 574 passages (118 documentation + 456 corpus), 580 Ko de texte, 3 422 questions synthétiques, 2 557 exemples d'intentions (2 556 utilisés après dédoublonnage) |
 | Base documentaire lue par Frya | 115 passages vérifiés (70 Ko de texte) |
-| Démarrage de Frya (base + modèle + thésaurus + index) | ~7 à 10 s selon la charge |
+| Démarrage de Frya (base + modèle + thésaurus + index) | ~2 à 4 s selon la charge |
 | Réponse à un message | ~0,01 à 0,1 s |
 
 L'évaluation reproductible est dans [`resultats/evaluation.json`](resultats/evaluation.json)
@@ -46,11 +47,13 @@ le contrôle. Les scénarios multi-tours réutilisent forcément des formules co
 (« bonjour », « merci », « annuler ») qui font partie de l'entraînement.
 
 Pourquoi 47 / 47 désormais ? La garde d'ancrage accepte trois ancrages de plus, propres au
-domaine : les radicaux `entrain` (entraînement) et `colab` (Google Colab), et les expressions
-« option(s) en ligne de commande » / « aide en ligne de commande ». Ces ancrages sont étroits :
-« comment entraîner mon chien à la maison ? » et « comment utiliser la ligne de commande sur
-Windows ? » restent refusés, comme les 40 questions hors domaine. Une expression « options en
-ligne de commande » exige en plus une couverture complète de la requête.
+domaine : les radicaux `entrain` (entraînement) et `colab` (Google Colab), **mais seulement
+accompagnés d'un mot du domaine** (`model`, `frya`, `frython`, ou `colab`/`entrain`), et les
+expressions « option(s) en ligne de commande » / « aide en ligne de commande », qui exigent une
+couverture complète de la requête. Ces ancrages sont étroits : « comment entraîner mon chien à
+la maison ? », « comment utiliser la ligne de commande sur Windows ? », « qu'est-ce que
+l'entraînement sportif ? », « comment entraîner une IA à jouer aux échecs ? » et « combien
+coûte Google Colab ? » restent refusés, comme les 43 questions hors domaine.
 
 ## Démarrage rapide
 
@@ -129,7 +132,7 @@ frython-ai/
 │   ├── connaissances.json         # 47 sujets vérifiés + 80 paquets fryfri + 19 exemples
 │   ├── reponses.json              # variantes de réponses des intentions de conversation
 │   ├── intentions.json            # 779 phrases d'entraînement étiquetées (10 intentions)
-│   ├── evaluation.json            # 120 intentions, 47 questions, 40 hors domaine, 11 scénarios
+│   ├── evaluation.json            # 120 intentions, 47 questions, 43 hors domaine, 11 scénarios
 │   ├── grande_base.json           # 574 passages + intentions augmentées (généré)
 │   └── base_documentaire.json     # 115 passages vérifiés de la documentation (généré)
 ├── modele/
@@ -143,7 +146,7 @@ frython-ai/
 ├── resultats/evaluation.json      # dernier rapport d'évaluation complet
 ├── docs/                          # décision et architecture
 ├── outils/                        # collecte des sources, grande base, contrôle des données
-├── tests/tests_frya.fy            # tests automatiques (paquets + conversation, 48 tests)
+├── tests/tests_frya.fy            # tests automatiques (paquets + conversation, 58 tests)
 ├── entrainer.fy                   # entraînement local de base
 ├── evaluer.fy                     # évaluation
 └── discuter.fy                    # discussion en direct dans le terminal
@@ -179,10 +182,11 @@ Python à l'exécution.
    fiche, un exemple ou une action (installer, retirer, créer, mettre à jour).
 3. **Recherche vérifiée** : un index TF-IDF retrouve le sujet de la base le plus proche. Une
    **garde de couverture et d'ancrage** refuse les questions trop éloignées de la base ou qui
-   ne nomment aucun produit, paquet, destinataire, entraînement, Colab ou expression « options
-   en ligne de commande » (« Comment installer Firefox ? », « Quelle est la version de
-   Windows ? »). En relance contextuelle (« Et un exemple ? », « Comment le désinstaller ? »),
-   le contexte tient lieu d'ancrage.
+   ne nomment aucun produit, paquet, destinataire, exemple, entraînement/Colab accompagné d'un
+   mot du domaine, ou expression « options en ligne de commande » (« Comment installer
+   Firefox ? », « Quelle est la version de Windows ? », « Combien coûte Google Colab ? »).
+   En relance contextuelle (« Et un exemple ? », « Comment le désinstaller ? »), le contexte
+   tient lieu d'ancrage.
 4. **Thésaurus (secours)** : si la recherche directe ne donne rien de sûr, Frya essaie une
    seconde recherche étendue par les voisins du thésaurus (`modele/thesaurus.json`, poids 0,5).
    Elle n'accepte ce résultat que s'il dépasse le seuil normal de 0,08 : le thésaurus peut
@@ -192,7 +196,9 @@ Python à l'exécution.
    et un score minimal de 0,32. La réponse cite le fichier et le titre du passage.
 6. **Contexte** : Frya garde le sujet et le paquet en cours pour comprendre les relances et
    attend le nom du paquet quand la question le demande. Un refus hors domaine n'efface pas le
-   paquet en cours.
+   paquet en cours ; après un refus, une relance ne réutilise le contexte que pour une action
+   sur ce paquet ou un exemple (« Comment le désinstaller ? »), pas pour un autre sujet
+   (« Et sa version ? » s'abstient).
 7. **Abstention** : hors domaine ou sans correspondance fiable, Frya refuse d'inventer.
 
 Détail complet : [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
@@ -206,9 +212,10 @@ Deux chemins, même format de modèle (`frython-ai/classifieur-texte`, version 1
   taux 0,5, 10 classes, ~3 000 caractéristiques, graine 42), ~55 s sur le Lenovo, sans GPU ni
   réseau. Écrit `modele/intentions.json` et `modele/rapport_entrainement.json`.
 - **Complet (Colab ou PC)** — `python colab/entrainer_colab.py` : lit `donnees/grande_base.json`
-  (2 556 exemples augmentés, 10 classes, 3 000 caractéristiques), entraîne avec PyTorch
-  (Adam, 30 itérations, taux 0,05, L2 1e-4, validation interne 15 %) puis entraîne un
-  thésaurus word2vec skip-gram (dimension 64, fenêtre 4, 10 itérations) sur les 574 passages.
+  (2 556 exemples utilisés sur 2 557, 10 classes, 3 000 caractéristiques), entraîne avec
+  PyTorch (Adam, 30 itérations, taux 0,05, L2 1e-4, validation interne 15 %) puis entraîne un
+  thésaurus word2vec skip-gram (dimension 64, fenêtre 4, 10 itérations) sur les 574 passages
+  (2 533 mots, 1 469 avec voisins).
   Écrit `intentions.json`, `thesaurus.json` et `rapport_entrainement_colab.json` dans le
   dossier de sortie. Sur Google Colab, le GPU accélère l'entraînement ; le résultat est le même
   qu'en CPU.
@@ -247,10 +254,12 @@ réentraînement local rapide du modèle de base.
   répond que dans son domaine vérifié (Frython, fryfri, frython-ai).
 - Elle ne connaît que ce qui est écrit dans sa base, datée du 26 décembre 2026.
 - Une question sans aucun terme d'ancrage (ni produit, ni paquet, ni « tu/toi », ni
-  entraînement/Colab, ni « options en ligne de commande ») est refusée par prudence, même si
-  elle concerne le domaine (« Comment fonctionne un algorithme de tri ? »). Reformuler avec
-  « Frya » ou « Frython » donne la réponse.
-- Le thésaurus est appris sur un corpus de 579 Ko : ses voisins sont parfois bruités. C'est
+  entraînement/Colab accompagné d'un mot du domaine, ni « options en ligne de commande ») est
+  refusée par prudence, même si elle concerne le domaine (« Comment fonctionne un algorithme
+  de tri ? »). Un mot du domaine seul ne suffit pas : « entraînement sportif » ou « Combien
+  coûte Google Colab ? » sont refusés. Reformuler avec « Frya » ou « Frython » donne la
+  réponse.
+- Le thésaurus est appris sur un corpus de 580 Ko : ses voisins sont parfois bruités. C'est
   pourquoi il ne sert qu'en secours, avec une marge de score ; l'option `"thesaurus": ""`
   le désactive complètement.
 - La base documentaire est un secours : elle ne répond que si aucun sujet vérifié ne correspond,
