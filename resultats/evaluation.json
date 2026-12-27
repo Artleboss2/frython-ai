@@ -1,5 +1,5 @@
 {
-  "frya_version": "1.0.0",
+  "frya_version": "1.1.0",
   "intentions": {
     "total": 120,
     "correctes": 120,
@@ -130,34 +130,9 @@
   },
   "questions": {
     "total": 47,
-    "reussies": 44,
-    "taux": 0.9362,
-    "echecs": [
-      {
-        "texte": "comment se déroule l'entraînement du modèle ?",
-        "attendu": "frya_entrainement",
-        "obtenu": "abstention",
-        "intention": "question",
-        "abstention": true,
-        "confiance": 0.999
-      },
-      {
-        "texte": "pourquoi ne pas entraîner un modèle géant sur colab ?",
-        "attendu": "frya_pourquoi_locale",
-        "obtenu": "abstention",
-        "intention": "question",
-        "abstention": true,
-        "confiance": 1.0
-      },
-      {
-        "texte": "où trouver la liste des options en ligne de commande ?",
-        "attendu": "frython_aide",
-        "obtenu": "abstention",
-        "intention": "question",
-        "abstention": true,
-        "confiance": 0.747
-      }
-    ]
+    "reussies": 47,
+    "taux": 1.0,
+    "echecs": []
   },
   "hors_domaine": {
     "total": 40,
