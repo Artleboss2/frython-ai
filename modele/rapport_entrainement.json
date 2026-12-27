@@ -3,7 +3,7 @@
   "appareil": "cpu",
   "torch": "2.10.0+cpu",
   "options": {
-    "base": "donnees/grande_base.json",
+    "base": "donnees/base.json",
     "intentions": "donnees/intentions.json",
     "evaluation": "donnees/evaluation.json",
     "sortie": "colab_resultats",
@@ -48,22 +48,22 @@
     "source": "donnees/grande_base.json",
     "augmentee": true,
     "ecartes_evaluation": 0,
-    "duree_secondes": 55.3256,
+    "duree_secondes": 5.6502,
     "taille_octets": 268545
   },
   "thesaurus": {
-    "corpus_mots": 50751,
-    "vocabulaire": 2529,
+    "corpus_mots": 50840,
+    "vocabulaire": 2533,
     "dimension": 64,
     "fenetre": 4,
     "negatifs": 5,
     "epochs": 10,
-    "perte_initiale": 1.3354,
-    "perte_finale": 0.4945,
+    "perte_initiale": 1.3345,
+    "perte_finale": 0.4967,
     "mots_avec_voisins": 1469,
-    "liens": 4297,
-    "duree_secondes": 109.4414,
-    "taille_octets": 61630
+    "liens": 4299,
+    "duree_secondes": 12.1654,
+    "taille_octets": 61577
   },
-  "duree_totale_secondes": 165.3546
+  "duree_totale_secondes": 17.8736
 }
